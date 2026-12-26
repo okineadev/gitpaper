@@ -1,4 +1,3 @@
-import { RequestError } from '@octokit/request-error'
 import { Octokit, type RestEndpointMethodTypes } from '@octokit/rest'
 import { create } from 'flat-cache'
 
@@ -126,7 +125,12 @@ async function upsertRelease(octokit: Octokit, payload: CreateReleaseParameters)
 			release_id: existingRelease.data.id,
 		})
 	} catch (error: unknown) {
-		if (error instanceof RequestError && error.status === NOT_FOUND_STATUS) {
+		if (
+			typeof error === 'object' &&
+			error !== null &&
+			'status' in error &&
+			error.status === NOT_FOUND_STATUS
+		) {
 			console.log(`No existing release found. Creating new release notes for tag ${tagName}...`)
 			return octokit.repos.createRelease(payload)
 		}
