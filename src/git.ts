@@ -118,9 +118,46 @@ const emojiSequence = String.raw`\p{Extended_Pictographic}\uFE0F?(?:\u200D\p{Ext
 // const IssueRE = /(#\d+)/gm
 
 function extractChangelogBody(body: string): string | undefined {
-	const match = /::: changelog\s*(?<changelog>[\s\S]*?):::/imu.exec(body)
-	// @ts-expect-error: Regex groups optional chaining type narrowing
-	return match?.groups?.changelog?.trim()
+	const opening = /::: changelog\s*/iu.exec(body)
+	if (opening === null) {
+		return undefined
+	}
+
+	const contentStart = opening.index + opening[0].length,
+		content = body.slice(contentStart),
+		lines = content.split('\n')
+	let fenceCharacter: '`' | '~' | undefined,
+		fenceLength = 0,
+		offset = 0
+
+	for (const line of lines) {
+		const normalizedLine = line.endsWith('\r') ? line.slice(0, -1) : line
+
+		if (fenceCharacter !== undefined) {
+			const closingFence = /^ {0,3}(`+|~+)[ \t]*$/u.exec(normalizedLine)?.[1]
+			if (
+				closingFence !== undefined &&
+				closingFence[0] === fenceCharacter &&
+				closingFence.length >= fenceLength
+			) {
+				fenceCharacter = undefined
+			}
+		} else {
+			if (/^[ \t]*:::[ \t]*$/u.test(normalizedLine)) {
+				return content.slice(0, offset).trim()
+			}
+
+			const openingFence = /^ {0,3}(`{3,}|~{3,})/u.exec(normalizedLine)?.[1]
+			if (openingFence !== undefined) {
+				fenceCharacter = openingFence.startsWith('`') ? '`' : '~'
+				fenceLength = openingFence.length
+			}
+		}
+
+		offset += line.length + 1
+	}
+
+	return undefined
 }
 
 export async function parseGitCommit(commit: RawGitCommit): Promise<GitCommit | undefined> {

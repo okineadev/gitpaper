@@ -30,6 +30,19 @@ describe('parseGitCommit', () => {
 		expect(parsed?.changelogBody).toBe('Handles empty input.')
 	})
 
+	test('does not end the changelog block at a code-fence example delimiter', async () => {
+		const parsed = await parseGitCommit(
+			rawCommit(
+				'fix: handle code groups',
+				'\n::: changelog\nExample:\n\n```markdown\n:::\n```\n\nThe closing directive still follows.\n:::',
+			),
+		)
+
+		expect(parsed?.changelogBody).toBe(
+			'Example:\n\n```markdown\n:::\n```\n\nThe closing directive still follows.',
+		)
+	})
+
 	test('recognizes breaking changes in the body', async () => {
 		const parsed = await parseGitCommit(
 			rawCommit('fix: migrate config', 'BREAKING CHANGE: config format changed'),
