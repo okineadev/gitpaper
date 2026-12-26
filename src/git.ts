@@ -77,7 +77,7 @@ export async function getGitDiff(from: string, to = 'HEAD'): Promise<RawGitCommi
 								(coAuthorString): GitCommitAuthor =>
 									// @ts-expect-error: Regex groups type narrowing for co-author parsing
 									// oxlint-disable-next-line typescript/no-unsafe-type-assertion
-									/^(?<name>[^s].+) (?:<(?<email>[^s].+[^s])>)$/iu.exec(coAuthorString)
+									/^(?<name>[^\s].+) (?:<(?<email>[^\s].+[^\s])>)$/iu.exec(coAuthorString)
 										.groups as unknown as GitCommitAuthor,
 							)
 						: []
